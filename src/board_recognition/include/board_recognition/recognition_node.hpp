@@ -41,7 +41,11 @@ private:
     bool input_stale,
     const std::vector<int> & tag_ids);
   void publish_pose(const std_msgs::msg::Header & header, const PoseResult & pose);
-  void publish_debug(const std_msgs::msg::Header & header, const cv::Mat & image);
+  void publish_debug(
+    const std_msgs::msg::Header & header,
+    const cv::Mat & bgr,
+    const Detection & detection,
+    const PoseResult & pose);
 
   // ---- 参数 ----
   std::string board_yaml_;
@@ -62,6 +66,8 @@ private:
   bool has_last_pose_{false};
   geometry_msgs::msg::Pose last_pose_{};
   builtin_interfaces::msg::Time last_pose_stamp_{};
+  cv::Vec3d last_rvec_{0.0, 0.0, 0.0};   // 仅在调试图里画 STALE 位姿用
+  cv::Vec3d last_tvec_{0.0, 0.0, 0.0};
 
   // ---- 状态：输入是否还在 ----
   rclcpp::Time last_image_time_;

@@ -15,6 +15,7 @@ find_package(std_msgs REQUIRED)
 find_package(builtin_interfaces REQUIRED)
 find_package(interfaces REQUIRED)
 find_package(cv_bridge REQUIRED)
+# 注意：aruco 必须显式列出来，否则链接期才报 undefined reference
 find_package(OpenCV REQUIRED COMPONENTS core imgproc calib3d aruco)
 
 add_library(board_recognition SHARED
@@ -45,6 +46,7 @@ rclcpp_components_register_nodes(board_recognition "board_recognition::Recogniti
 
 add_executable(board_recognition_node src/main.cpp)
 target_compile_features(board_recognition_node PRIVATE cxx_std_20)
+# 库的头目录是 PRIVATE，不会传给 exe，所以这里要再写一次。
 target_include_directories(board_recognition_node PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/include
   ${OpenCV_INCLUDE_DIRS}

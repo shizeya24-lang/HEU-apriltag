@@ -12,6 +12,10 @@ from launch.substitutions import PathJoinSubstitution
 
 def launch_setup(context):
     source = LaunchConfiguration('source').perform(context)
+    board_yaml = LaunchConfiguration('board_yaml').perform(context)
+    if not board_yaml:
+        raise RuntimeError('Set board_yaml to config/board.yaml')
+
     actions = []
 
     if source == 'video':
@@ -35,8 +39,7 @@ def launch_setup(context):
         name='board_recognition',
         output='screen',
         parameters=[{
-            'board_yaml': ParameterValue(
-                LaunchConfiguration('board_yaml'), value_type=str),
+            'board_yaml': ParameterValue(board_yaml, value_type=str),
             'input_timeout_sec': ParameterValue(
                 LaunchConfiguration('input_timeout_sec'), value_type=float),
             'axis_length_m': ParameterValue(
