@@ -20,7 +20,7 @@ struct Detection
   cv::Mat charuco_corners;                               // CV_32FC2, Mx1（插值出的棋盘角点）
   cv::Mat charuco_ids;                                   // CV_32S, Mx1
   std::size_t charuco_corner_count{0};                   // = charuco_corners.rows
-  std::vector<int> tag_ids;                              // marker_ids 拍平后的 int 列表
+  std::vector<int> tag_ids;                              // marker_ids 拍平并升序排列后的 int 列表
 };
 
 class CharucoDetector
