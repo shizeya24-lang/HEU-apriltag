@@ -159,6 +159,17 @@ ros2 launch board_recognition recognition.launch.py source:=live \
   board_yaml:="$PWD/config/board.yaml"
 ```
 
+`source:=live` 只启动识别节点，不会自己打开相机；需要已有的相机驱动节点把图像和 `CameraInfo` 发布到 `/camera/front/capture` 和 `/camera/front/camera_info`，用 SensorDataQoS。如果相机驱动的话题名不同，可以用 `image_topic` 和 `camera_info_topic` 指定：
+
+```bash
+ros2 launch board_recognition recognition.launch.py source:=live \
+  board_yaml:="$PWD/config/board.yaml" \
+  image_topic:=/你的图像话题 \
+  camera_info_topic:=/你的标定话题
+```
+
+如果只有图像、没有有效的 `CameraInfo`，调试图和 `BoardObservation` 仍会发布（`pose_valid=false`），要等内参有效后才会解算位姿。
+
 `video` 和 `live` 两种模式共用 `board_recognition_node` 的同一份识别代码，区别只是要不要额外启动回放节点。
 
 ### 3.5 查看输出

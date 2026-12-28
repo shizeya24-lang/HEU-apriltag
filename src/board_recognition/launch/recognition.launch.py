@@ -46,6 +46,10 @@ def launch_setup(context):
                 LaunchConfiguration('axis_length_m'), value_type=float),
             'publish_debug_image': ParameterValue(
                 LaunchConfiguration('publish_debug_image'), value_type=bool),
+            'image_topic': ParameterValue(
+                LaunchConfiguration('image_topic'), value_type=str),
+            'camera_info_topic': ParameterValue(
+                LaunchConfiguration('camera_info_topic'), value_type=str),
         }],
     ))
     return actions
@@ -77,5 +81,11 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'publish_debug_image', default_value='true', choices=['true', 'false'],
             description='是否发布调试图'),
+        DeclareLaunchArgument(
+            'image_topic', default_value='/camera/front/capture',
+            description='订阅的图像话题（live 模式下可指定实际相机话题）'),
+        DeclareLaunchArgument(
+            'camera_info_topic', default_value='/camera/front/camera_info',
+            description='订阅的 CameraInfo 话题（live 模式下可指定实际标定话题）'),
         OpaqueFunction(function=launch_setup),
     ])
