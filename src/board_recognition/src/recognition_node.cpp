@@ -87,6 +87,10 @@ RecognitionNode::RecognitionNode(const rclcpp::NodeOptions & options)
   input_timeout_sec_ = declare_parameter<double>("input_timeout_sec", 0.5);
   axis_length_m_ = declare_parameter<double>("axis_length_m", 0.1);
   publish_debug_image_ = declare_parameter<bool>("publish_debug_image", true);
+  const auto image_topic = declare_parameter<std::string>(
+    "image_topic", "/camera/front/capture");
+  const auto camera_info_topic = declare_parameter<std::string>(
+    "camera_info_topic", "/camera/front/camera_info");
 
   if (board_yaml_.empty()) {
     throw std::runtime_error("Set board_yaml to config/board.yaml");
@@ -103,6 +107,9 @@ RecognitionNode::RecognitionNode(const rclcpp::NodeOptions & options)
     config_.dictionary_name.c_str(), config_.squares_x, config_.squares_y,
     config_.square_length_m, config_.marker_length_m,
     config_.centre_offset[0], config_.centre_offset[1], config_.centre_offset[2]);
+  RCLCPP_INFO(
+    get_logger(), "订阅图像: %s, 内参: %s",
+    image_topic.c_str(), camera_info_topic.c_str());
 
   // ---------------- 订阅 / 发布 ----------------
   // SensorDataQoS = BEST_EFFORT + keep_last(1)，必须和回放节点一致，
@@ -110,11 +117,11 @@ RecognitionNode::RecognitionNode(const rclcpp::NodeOptions & options)
   const auto qos = rclcpp::SensorDataQoS().keep_last(1);
 
   sub_image_ = create_subscription<sensor_msgs::msg::Image>(
-    "/camera/front/capture", qos,
+    image_topic, qos,
     [this](sensor_msgs::msg::Image::ConstSharedPtr msg) { on_image(msg); });
 
   sub_camera_info_ = create_subscription<sensor_msgs::msg::CameraInfo>(
-    "/camera/front/camera_info", qos,
+    camera_info_topic, qos,
     [this](sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) { on_camera_info(msg); });
 
   pub_pose_ = create_publisher<geometry_msgs::msg::PoseStamped>(
@@ -137,13 +144,6 @@ void RecognitionNode::on_image(const sensor_msgs::msg::Image::ConstSharedPtr & m
   last_image_time_ = now();
   image_received_ = true;
 
-  if (!camera_ready_) {
-    RCLCPP_WARN_THROTTLE(
-      get_logger(), *get_clock(), 2000, "尚未收到有效的 CameraInfo，跳过本帧解算");
-    publish_observation(msg->header, false, false, {});
-    return;
-  }
-
   cv_bridge::CvImageConstPtr cv_ptr;
   try {
     cv_ptr = cv_bridge::toCvShare(msg, "bgr8");
@@ -155,7 +155,14 @@ void RecognitionNode::on_image(const sensor_msgs::msg::Image::ConstSharedPtr & m
   }
 
   Detection detection = detector_->detect(cv_ptr->image);
-  PoseResult pose = solve_pose(detection, config_, camera_matrix_, dist_coeffs_);
+  PoseResult pose;
+  if (!camera_ready_) {
+    RCLCPP_WARN_THROTTLE(
+      get_logger(), *get_clock(), 2000,
+      "尚未收到有效的 CameraInfo：本帧只发布检测结果和调试图，暂不解算位姿");
+  } else {
+    pose = solve_pose(detection, config_, camera_matrix_, dist_coeffs_);
+  }
 
   if (pose.valid) {
     // 只有解算成功才更新"上一次有效位姿"，并发布 PoseStamped（沿用图像时间戳）。
